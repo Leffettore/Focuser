@@ -390,6 +390,19 @@ describe("videos from an allowed channel", () => {
     expect(blockPages()).toHaveLength(0);
   });
 
+  it("are not reloaded when YouTube rewrites their address", async () => {
+    const reload = vi.spyOn(fakeBrowser.tabs, "reload").mockResolvedValue();
+    await start(rules, { channel: "https://www.youtube.com/@GoodChannel" });
+    await visit("https://www.youtube.com/watch?v=allow000003&t=16s");
+    await fakeBrowser.webNavigation.onHistoryStateUpdated.trigger({
+      tabId: 7,
+      frameId: 0,
+      url: "https://www.youtube.com/watch?v=allow000003&t=16s",
+    } as never);
+    await new Promise((r) => setTimeout(r, 50));
+    expect(reload).not.toHaveBeenCalled();
+  });
+
   it("other channels still get the block page", async () => {
     await start(rules, { channel: "https://www.youtube.com/@Other" });
     await visit("https://www.youtube.com/watch?v=allow000002");

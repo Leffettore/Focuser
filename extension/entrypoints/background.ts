@@ -346,7 +346,12 @@ export default defineBackground(() => {
     const to = destination(details);
     if (!to) return;
     if (match(rules, to.hostname, to.url)) {
-      void browser.tabs.reload(details.tabId);
+      // A video from an allowed channel is let through here too: YouTube
+      // rewrites the address of every video it loads, and reloading for that
+      // kept an allowed video reloading behind the early script's black page.
+      void (allowsChannels() ? channelAllowed(to.url) : Promise.resolve(false)).then((allowed) => {
+        if (!allowed) void browser.tabs.reload(details.tabId);
+      });
       return;
     }
     // A move to another video can be a blocked channel's. The video the page
